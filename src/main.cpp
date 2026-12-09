@@ -17,6 +17,8 @@
 #include "open-local-helper.h"
 
 #if defined(Q_OS_WIN32)
+#include <QAbstractNativeEventFilter>
+#include <windows.h>
 #include "utils/utils-win.h"
 #endif
 #if defined(Q_OS_MACOS)
@@ -37,6 +39,34 @@ const char *appName = "seadrive-gui";
 
 #if defined(_MSC_VER)
 const char *seadriveName = "seadrive.exe";
+#endif
+
+#if defined(Q_OS_WIN32)
+class WindowsSessionEventFilter : public QAbstractNativeEventFilter
+{
+public:
+    bool nativeEventFilter(const QByteArray &eventType, void *message, qintptr *) override
+    {
+        if (eventType != "windows_generic_MSG") {
+            return false;
+        }
+
+        const MSG *msg = static_cast<const MSG *>(message);
+        if (msg->message == WM_QUERYENDSESSION) {
+            qInfo("[GUI Exit] Windows asked whether the session can end (flags 0x%08lx).",
+                  static_cast<unsigned long>(msg->lParam));
+        } else if (msg->message == WM_ENDSESSION) {
+            if (msg->wParam) {
+                qInfo("[GUI Exit] Windows confirmed that the session is ending (flags 0x%08lx).",
+                      static_cast<unsigned long>(msg->lParam));
+            } else {
+                qInfo("[GUI Exit] Windows reported that the session will continue.");
+            }
+        }
+
+        return false;
+    }
+};
 #endif
 
 bool dev_mode = false;
@@ -226,12 +256,18 @@ int main(int argc, char *argv[])
     awesome = new QtAwesome(qApp);
     awesome->initFontAwesome();
 
+#if defined(Q_OS_WIN32)
+    WindowsSessionEventFilter sessionEventFilter;
+    app.installNativeEventFilter(&sessionEventFilter);
+#endif
+
     QTimer::singleShot(0, gui, SLOT(start()));
 
     // start qt eventloop
     int ret = app.exec();
 
-    qWarning("app event loop exited with %d\n", ret);
+    qWarning("[GUI Exit] The GUI event loop exited with code %d (PID %lld).",
+             ret, static_cast<long long>(app.applicationPid()));
 
     return ret;
 }

@@ -385,7 +385,8 @@ void SeadriveGui::start()
 
     refreshQss();
 
-    qWarning("seadrive gui started");
+    qWarning("SeaDrive GUI started (PID %lld).",
+             static_cast<long long>(QCoreApplication::applicationPid()));
 
     if (account_mgr_->start() < 0) {
         return;
@@ -798,7 +799,13 @@ void SeadriveGui::restartApp()
     if (!found)
         args.push_back("--delay");
 
-    QProcess::startDetached(QApplication::applicationFilePath(), args);
+    qint64 pid = 0;
+    if (QProcess::startDetached(QApplication::applicationFilePath(), args, QString(), &pid)) {
+        qInfo("[GUI Exit] Restart requested. Started a new GUI process (PID %lld).",
+              static_cast<long long>(pid));
+    } else {
+        qWarning("[GUI Exit] Restart requested. Failed to start a new GUI process.");
+    }
     QCoreApplication::quit();
 }
 

@@ -624,6 +624,7 @@ void SeafileTrayIcon::onActivated(QSystemTrayIcon::ActivationReason reason)
 
 void SeafileTrayIcon::quitSeafile()
 {
+    qInfo("[GUI Exit] The user selected Quit from the tray menu.");
     QCoreApplication::exit(0);
 }
 

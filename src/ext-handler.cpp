@@ -847,6 +847,7 @@ void ExtCommandsHandler::run()
             });
         } else if (cmd == "quit") {
             QMetaObject::invokeMethod(qApp, [this]() {
+                qInfo("[GUI Exit] The shell extension requested that the GUI quit.");
                 QCoreApplication::exit(0);
             }, Qt::QueuedConnection);
         } else if (cmd == "show-accounts") {
