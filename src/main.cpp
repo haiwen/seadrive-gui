@@ -20,6 +20,8 @@
 #include "utils/utils-win.h"
 #endif
 #if defined(Q_OS_MACOS)
+#include <csignal>
+
 #include "application.h"
 #include "utils/utils-mac.h"
 #endif
@@ -151,6 +153,13 @@ void handleCommandLineOption(const QApplication &app)
 
 int main(int argc, char *argv[])
 {
+#if defined(Q_OS_MACOS)
+    // The File Provider extension or another GUI instance can disconnect while
+    // this process is about to write an RPC request or reply. Ignore SIGPIPE so
+    // the write returns EPIPE instead of terminating the GUI.
+    std::signal(SIGPIPE, SIG_IGN);
+#endif
+
     srand(time(NULL));
 
     qRegisterMetaType<Account>();
