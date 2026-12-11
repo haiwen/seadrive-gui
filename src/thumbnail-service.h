@@ -111,6 +111,7 @@ private:
     bool enqueueRequest(const ThumbnailRequest& request);
 
     bool waitForRequest(const ThumbnailRequest &request,
+                        ThumbnailWaiter *waiter,
                         int timeout_msecs,
                         QString *file);
 
@@ -118,7 +119,6 @@ private:
 
     ThumbnailDownloader *downloader_;
 
-    QTimer *schedule_timer_;
     QTimer *cache_clean_timer_;
 
     QQueue<ThumbnailRequest> queue_;
