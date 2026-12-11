@@ -624,7 +624,19 @@ void SeafileTrayIcon::onActivated(QSystemTrayIcon::ActivationReason reason)
 
 void SeafileTrayIcon::quitSeafile()
 {
-    qInfo("[GUI Exit] The user selected Quit from the tray menu.");
+    QMessageBox box(QMessageBox::Question, getBrand(), tr("Are you sure you want to quit %1?").arg(getBrand()), QMessageBox::Cancel);
+    auto *quit_button = box.addButton(tr("Quit"), QMessageBox::AcceptRole);
+    box.setDefaultButton(QMessageBox::Cancel);
+
+    quit_action_->setEnabled(false);
+    box.exec();
+    quit_action_->setEnabled(true);
+
+    if (box.clickedButton() != quit_button) {
+        return;
+    }
+
+    qInfo("[GUI Exit] The user confirmed quitting from the tray menu.");
     QCoreApplication::exit(0);
 }
 
