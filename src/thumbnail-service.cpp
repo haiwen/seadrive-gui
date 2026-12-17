@@ -1,9 +1,11 @@
 #include <QDateTime>
 #include <QDir>
+#include <QFileInfo>
 #include <QHash>
 #include <QImage>
 #include <QMetaObject>
 #include <QQueue>
+#include <QSet>
 #include <QTimer>
 #include <QSemaphore>
 #include <QThread>
@@ -28,6 +30,29 @@ const int kThumbCacheValidSecs = 600;
 // How often do we run the cache cleaner to purge expired thumb
 // caches.
 const int kThumbCacheCleanIntervalSecs = 300;
+
+// Internal scheduling time to check if there is queued requests.
+const int kScheduleIntervalSecs = 1;
+
+bool isBasicThumbnailExtension(const QString &ext)
+{
+    static const QSet<QString> kBasicExtensions = {
+        "png", "jpeg", "jpg", "ico", "bmp", "tif", "tiff", "gif", "pdf"
+    };
+    return kBasicExtensions.contains(ext);
+}
+
+bool canGenThumbnail(const Account &account, const QString &path)
+{
+    const QString ext = QFileInfo(path).suffix().toLower();
+    if (ext.isEmpty()) {
+        return false;
+    }
+    if (isBasicThumbnailExtension(ext)) {
+        return true;
+    }
+    return account.serverInfo.supportedThumbnailExtensions.contains(ext);
+}
 
 class FileTimeComparator {
 public:
@@ -150,6 +175,14 @@ bool ThumbnailService::getThumbnail(const Account &account,
                                     int timeout_msecs,
                                     QString *file)
 {
+    if (!account.isValid()) {
+        return false;
+    }
+
+    if (!canGenThumbnail(account, path)) {
+        return false;
+    }
+
     if (getThumbnailFromCache(repo_id, path, size, file)) {
         // Cache hit
         return true;

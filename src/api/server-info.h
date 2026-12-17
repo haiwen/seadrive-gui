@@ -1,5 +1,6 @@
 #ifndef SEAFILE_CLIENT_API_SERVER_INFO_H
 #define SEAFILE_CLIENT_API_SERVER_INFO_H
+#include <QSet>
 #include <QString>
 #include <QStringList>
 
@@ -15,6 +16,7 @@ public:
     bool clientSSOViaLocalBrowser;
     QString customBrand;
     QString customLogo;
+    QSet<QString> supportedThumbnailExtensions;
 
     ServerInfo() :
         majorVersion(0),
@@ -36,7 +38,8 @@ public:
             fileSearch == rhs.fileSearch &&
             disableSyncWithAnyFolder == rhs.disableSyncWithAnyFolder &&
             customBrand == rhs.customBrand &&
-            customLogo == rhs.customLogo;
+            customLogo == rhs.customLogo &&
+            supportedThumbnailExtensions == rhs.supportedThumbnailExtensions;
     }
 
     bool operator!= (const ServerInfo &rhs) const {

@@ -677,6 +677,13 @@ void ServerInfoRequest::requestSuccess(QNetworkReply& reply)
         ret.customBrand = dict["desktop-custom-brand"].toString();
     }
 
+    if (dict.contains("supported_thumbnail_extensions")) {
+        const QStringList extensions = dict["supported_thumbnail_extensions"].toStringList();
+        for (const QString &ext : extensions) {
+            ret.supportedThumbnailExtensions.insert(ext.toLower());
+        }
+    }
+
     emit success(ret);
 }
 
