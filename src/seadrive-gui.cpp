@@ -583,15 +583,15 @@ void SeadriveGui::onDaemonStarted()
     RemoteWipeService::instance()->start();
     AccountInfoService::instance()->start();
 
+#if defined(Q_OS_WIN32)
+    ThumbnailService::instance()->start();
+#endif
+
 #if defined(_MSC_VER)
     SeafileExtensionHandler::instance()->start();
     RegElement::installCustomUrlHandler();
 #elif defined(Q_OS_LINUX)
     SeafileExtensionHandler::instance()->start();
-#endif
-
-#if defined(Q_OS_WIN32)
-    ThumbnailService::instance()->start();
 #endif
 #endif
 }

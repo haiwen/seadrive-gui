@@ -2,6 +2,7 @@
 #include <QDir>
 #include <QHash>
 #include <QImage>
+#include <QMetaObject>
 #include <QQueue>
 #include <QTimer>
 #include <QSemaphore>
@@ -28,9 +29,6 @@ const int kThumbCacheValidSecs = 600;
 // caches.
 const int kThumbCacheCleanIntervalSecs = 300;
 
-// Internal scheduling time to check if there is queued requests.
-const int kScheduleIntervalSecs = 1;
-
 class FileTimeComparator {
 public:
     FileTimeComparator(const QFileInfo& info): finfo_(info) {
@@ -46,6 +44,8 @@ private:
 } // namespace
 
 struct ThumbnailWaiter {
+    ThumbnailWaiter() : success(false) {}
+
     QSemaphore sem;
     bool success;
 };
@@ -56,10 +56,6 @@ SINGLETON_IMPL(ThumbnailService)
 
 ThumbnailService::ThumbnailService()
 {
-    schedule_timer_ = new QTimer(this);
-    connect(schedule_timer_, SIGNAL(timeout()),
-            this, SLOT(doSchedule()));
-
     cache_clean_timer_ = new QTimer(this);
     connect(cache_clean_timer_, SIGNAL(timeout()),
             this, SLOT(doCleanCache()));
@@ -144,7 +140,6 @@ void ThumbnailService::start()
     // We need to return thumbnail file path to the extension, so use absolute path.
     thumbnails_dir_ = QDir(seadriveInternalDir()).absoluteFilePath("thumbs");
     checkdir_with_mkdir(toCStr(thumbnails_dir_));
-    schedule_timer_->start(kScheduleIntervalSecs * 1000);
     cache_clean_timer_->start(kThumbCacheCleanIntervalSecs * 1000);
 }
 
@@ -163,50 +158,61 @@ bool ThumbnailService::getThumbnail(const Account &account,
     // file+size
     ThumbnailRequest request = newRequest(account, repo_id, path, size);
 
+    ThumbnailWaiter waiter;
+    {
+        QMutexLocker lock(&waiters_mutex_);
+        waiters_[request.id] = &waiter;
+    }
+
     enqueueRequest(request);
 
-    return waitForRequest(request, timeout_msecs, file);
+    return waitForRequest(request, &waiter, timeout_msecs, file);
 }
 
 bool ThumbnailService::enqueueRequest(const ThumbnailRequest& request)
 {
-    QMutexLocker lock(&queue_mutex_);
-    queue_.enqueue(request);
+    {
+        QMutexLocker lock(&queue_mutex_);
+        queue_.enqueue(request);
+    }
+    QMetaObject::invokeMethod(this, "doSchedule", Qt::QueuedConnection);
     return true;
 }
 
-bool ThumbnailService::waitForRequest(const ThumbnailRequest& request, int timeout_msecs, QString *file)
+bool ThumbnailService::waitForRequest(const ThumbnailRequest& request,
+                                      ThumbnailWaiter *waiter,
+                                      int timeout_msecs,
+                                      QString *file)
 {
-    ThumbnailWaiter *waiter = new ThumbnailWaiter();
-    {
-        QMutexLocker lock(&waiters_mutex_);
-        waiters_[request.id] = waiter;
-    }
-
     bool ret = waiter->sem.tryAcquire(1, timeout_msecs);
-    if (ret && waiter->success) {
-        *file = getCacheFilePath(request.repo_id, request.path, request.size);
-    }
+    bool success = false;
     {
         QMutexLocker lock(&waiters_mutex_);
         waiters_.remove(request.id);
+        success = ret && waiter->success;
     }
-    return ret;
+    if (success) {
+        *file = request.cache_path;
+    }
+    return success;
 }
 
-// All requests are kick-started here in the ext handler thread (as a
-// callback of a timer). This way the downloader is only accessed from
-// the ext handler thread to avoid using any locks for it.
+// All requests are kick-started here in the main thread (via queued
+// invocation). This way the downloader is only accessed from the
+// main thread to avoid using any locks for it.
 void ThumbnailService::doSchedule()
 {
     if (!downloader_->hasFreeSlot()) {
         return;
     }
-    QMutexLocker lock(&queue_mutex_);
-    if (queue_.isEmpty()) {
-        return;
+    ThumbnailRequest request;
+    {
+        QMutexLocker lock(&queue_mutex_);
+        if (queue_.isEmpty()) {
+            return;
+        }
+        request = queue_.dequeue();
     }
-    ThumbnailRequest request = queue_.dequeue();
     downloader_->download(request);
 }
 
@@ -247,15 +253,15 @@ void ThumbnailService::doCleanCache()
 
 void ThumbnailService::onRequestFinished(const ThumbnailRequest &request, bool success)
 {
-    QMutexLocker lock(&waiters_mutex_);
-    if (!waiters_.contains(request.id)) {
-        return;
+    {
+        QMutexLocker lock(&waiters_mutex_);
+        ThumbnailWaiter *waiter = waiters_.take(request.id);
+        if (waiter) {
+            waiter->success = success;
+            waiter->sem.release();
+        }
     }
-    ThumbnailWaiter *waiter = waiters_[request.id];
-    waiter->success = success;
-    lock.unlock();
-    waiter->sem.release();
-    doSchedule();
+    QMetaObject::invokeMethod(this, "doSchedule", Qt::QueuedConnection);
 }
 
 ThumbnailDownloader::ThumbnailDownloader(int max_slots)
