@@ -1340,7 +1340,6 @@ QString ExtCommandsHandler::handleGetThumbnailFromServer(QStringList& args) {
     }
     bool success = fetchThumbnail(path, size, &cached_thumbnail_path);
     if (!success) {
-        qWarning("fetch thumbnail from server failed");
         return "";
     }
     return cached_thumbnail_path;
