@@ -66,6 +66,7 @@ void SeafileRpcClient::connectDaemon()
         QString data_dir = QDir(seadriveInternalDir()).filePath(domain_id_);
         pipe_client = searpc_create_named_pipe_client(
             toCStr(QDir(data_dir).filePath(kSeadriveSockName)));
+        pipe_client->ignore_connect_err = TRUE;
 #else
         pipe_client = searpc_create_named_pipe_client(
             toCStr(QDir(gui->daemonManager()->currentDataDir()).filePath(kSeadriveSockName)));
@@ -82,6 +83,7 @@ void SeafileRpcClient::connectDaemon()
         }
     }
     connected_ = true;
+    disconnect_warning_logged_ = false;
     seadrive_rpc_client_ = searpc_client_with_named_pipe_transport(
         pipe_client, kSeadriveRpcService);
 }
@@ -97,6 +99,7 @@ void SeafileRpcClient::checkDaemonAlive()
         if (!error) {
             return;
         }
+        connected_ = false;
         g_error_free(error);
     }
 
@@ -105,9 +108,7 @@ void SeafileRpcClient::checkDaemonAlive()
         searpc_free_client_with_pipe_transport(seadrive_rpc_client_);
         seadrive_rpc_client_ = 0;
     }
-    connected_ = false;
-    tryConnectDaemon ();
-    if (connected_) {
+    if (tryConnectDaemon()) {
         emit daemonRestarted(domain_id_);
     }
 #endif
@@ -131,6 +132,7 @@ bool SeafileRpcClient::tryConnectDaemon() {
     QString data_dir = QDir(seadriveInternalDir()).filePath(domain_id_);
     pipe_client = searpc_create_named_pipe_client(
         toCStr(QDir(data_dir).filePath(kSeadriveSockName)));
+    pipe_client->ignore_connect_err = TRUE;
 #else
     pipe_client = searpc_create_named_pipe_client(
         toCStr(QDir(gui->daemonManager()->currentDataDir()).filePath(kSeadriveSockName)));
@@ -155,14 +157,23 @@ bool SeafileRpcClient::tryConnectDaemon() {
     seadrive_rpc_client_ = searpc_client_with_named_pipe_transport(
         pipe_client, kSeadriveRpcService);
     connected_ = true;
+    disconnect_warning_logged_ = false;
 
     return true;
 }
 
+bool SeafileRpcClient::canCallRpc()
+{
+    if (!connected_ && !disconnect_warning_logged_) {
+        disconnect_warning_logged_ = true;
+        qWarning("Call searpc from disconnected client");
+    }
+    return connected_;
+}
+
 int SeafileRpcClient::seafileGetConfig(const QString &key, QString *value)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return -1;
     }
 
@@ -183,8 +194,7 @@ int SeafileRpcClient::seafileGetConfig(const QString &key, QString *value)
 
 int SeafileRpcClient::seafileGetConfigInt(const QString &key, int *value)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return -1;
     }
 
@@ -203,8 +213,7 @@ int SeafileRpcClient::seafileGetConfigInt(const QString &key, int *value)
 
 int SeafileRpcClient::seafileSetConfig(const QString &key, const QString &value)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return -1;
     }
 
@@ -234,8 +243,7 @@ int SeafileRpcClient::setDownloadRateLimit(int limit)
 
 int SeafileRpcClient::setRateLimit(bool upload, int limit)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return -1;
     }
 
@@ -253,8 +261,7 @@ int SeafileRpcClient::setRateLimit(bool upload, int limit)
 
 int SeafileRpcClient::seafileSetConfigInt(const QString &key, int value)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return -1;
     }
 
@@ -273,8 +280,7 @@ int SeafileRpcClient::seafileSetConfigInt(const QString &key, int value)
 
 int SeafileRpcClient::getDownloadRate(int *rate)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return -1;
     }
 
@@ -294,8 +300,7 @@ int SeafileRpcClient::getDownloadRate(int *rate)
 
 int SeafileRpcClient::getUploadRate(int *rate)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return -1;
     }
 
@@ -315,8 +320,7 @@ int SeafileRpcClient::getUploadRate(int *rate)
 
 bool SeafileRpcClient::getUploadProgress(json_t **ret_obj)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -339,8 +343,7 @@ bool SeafileRpcClient::getUploadProgress(json_t **ret_obj)
 
 bool SeafileRpcClient::getDownloadProgress(json_t **ret_obj)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -365,8 +368,7 @@ int SeafileRpcClient::getRepoProperty(const QString &repo_id,
                                       const QString& name,
                                       QString *value)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return -1;
     }
 
@@ -392,8 +394,7 @@ int SeafileRpcClient::setRepoProperty(const QString &repo_id,
                                       const QString& name,
                                       const QString& value)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return -1;
     }
 
@@ -417,8 +418,7 @@ int SeafileRpcClient::setRepoProperty(const QString &repo_id,
 int SeafileRpcClient::setRepoToken(const QString &repo_id,
                                    const QString& token)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return -1;
     }
 
@@ -442,8 +442,7 @@ bool SeafileRpcClient::getRepoFileLockStatus(const QString& repo_id,
                                              const QString& path_in_repo,
                                              int* status)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -494,8 +493,7 @@ int SeafileRpcClient::getRepoFileStatus(const Account& account,
 
 int SeafileRpcClient::getCategorySyncStatus(const QString& category, QString *status)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return -1;
     }
 
@@ -525,8 +523,7 @@ int SeafileRpcClient::markFileLockState(const QString &repo_id,
                                         const QString &path_in_repo,
                                         bool lock)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return -1;
     }
 
@@ -552,8 +549,7 @@ bool SeafileRpcClient::setServerProperty(const QString &url,
                                          const QString &key,
                                          const QString &value)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -583,8 +579,7 @@ QString getDisplayName (const Account account) {
 
 bool SeafileRpcClient::addAccount(const Account& account)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -616,8 +611,7 @@ bool SeafileRpcClient::addAccount(const Account& account)
 #elif defined(Q_OS_MACOS)
 bool SeafileRpcClient::addAccount(const Account& account)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -656,8 +650,7 @@ bool SeafileRpcClient::addAccount(const Account& account)
 #elif defined(Q_OS_LINUX)
 bool SeafileRpcClient::addAccount(const Account& account)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -686,8 +679,7 @@ bool SeafileRpcClient::addAccount(const Account& account)
 
 bool SeafileRpcClient::deleteAccount(const Account& account, bool remove_cache)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -711,8 +703,7 @@ bool SeafileRpcClient::deleteAccount(const Account& account, bool remove_cache)
 #ifdef Q_OS_MACOS
 bool SeafileRpcClient::deleteDomainAccount(const QString& domain_id)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -732,8 +723,7 @@ bool SeafileRpcClient::deleteDomainAccount(const QString& domain_id)
 
 bool SeafileRpcClient::logoutAccount(const Account& account)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -759,8 +749,7 @@ bool SeafileRpcClient::logoutAccount(const Account& account)
 
 bool SeafileRpcClient::isAccountUploading(const Account& account)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -790,8 +779,7 @@ bool SeafileRpcClient::getRepoIdByPath(const QString &server,
                                        const QString &repo_uname,
                                        QString *repo_id)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -820,8 +808,7 @@ bool SeafileRpcClient::getRepoIdByPath(const QString &server,
 bool SeafileRpcClient::getRepoUnameById(const QString &repo_id,
                                         QString *repo_uname)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -851,8 +838,7 @@ bool SeafileRpcClient::getRepoUnameById(const QString &repo_id,
 
 bool SeafileRpcClient::getAccountByRepoId(const QString& repo_id, json_t **ret_obj)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -875,8 +861,7 @@ bool SeafileRpcClient::getAccountByRepoId(const QString& repo_id, json_t **ret_o
 
 bool SeafileRpcClient::getSyncNotification(json_t **ret_obj)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -904,8 +889,7 @@ bool SeafileRpcClient::getSyncNotification(json_t **ret_obj)
 
 bool SeafileRpcClient::getGlobalSyncStatus(json_t **ret_obj)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -930,8 +914,7 @@ bool SeafileRpcClient::getGlobalSyncStatus(json_t **ret_obj)
 
 bool SeafileRpcClient::setCacheCleanIntervalMinutes(int interval)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -949,8 +932,7 @@ bool SeafileRpcClient::setCacheCleanIntervalMinutes(int interval)
 
 bool SeafileRpcClient::setCacheSizeLimitGB(int limit)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -969,8 +951,7 @@ bool SeafileRpcClient::setCacheSizeLimitGB(int limit)
 
 bool SeafileRpcClient::getCacheCleanIntervalMinutes(int *value)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -990,8 +971,7 @@ bool SeafileRpcClient::getCacheCleanIntervalMinutes(int *value)
 
 bool SeafileRpcClient::getCacheSizeLimitGB(int *value)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -1011,8 +991,7 @@ bool SeafileRpcClient::getCacheSizeLimitGB(int *value)
 
 bool SeafileRpcClient::getSeaDriveEvents(json_t **ret_obj)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -1038,8 +1017,7 @@ bool SeafileRpcClient::getSeaDriveEvents(json_t **ret_obj)
 
 bool SeafileRpcClient::getSyncErrors(json_t **ret_obj)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -1068,8 +1046,7 @@ bool SeafileRpcClient::getSyncErrors(json_t **ret_obj)
 bool SeafileRpcClient::cachePath(const QString& repo_id,
                                  const QString& path_in_repo)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -1097,8 +1074,7 @@ bool SeafileRpcClient::cachePath(const QString& repo_id,
 bool SeafileRpcClient::isFileCached(const QString& repo_id,
                                     const QString& path_in_repo)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -1123,8 +1099,7 @@ bool SeafileRpcClient::isFileCached(const QString& repo_id,
 
 bool SeafileRpcClient::getEncryptedRepoList(json_t **ret_obj)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -1150,8 +1125,7 @@ bool SeafileRpcClient::setEncryptedRepoPassword(const QString& repo_id,
                                                 const QString& password,
                                                 QString* error_message)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -1175,8 +1149,7 @@ bool SeafileRpcClient::setEncryptedRepoPassword(const QString& repo_id,
 
 bool SeafileRpcClient::clearEncryptedRepoPassword(const QString& repo_id)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -1198,8 +1171,7 @@ bool SeafileRpcClient::clearEncryptedRepoPassword(const QString& repo_id)
 
 bool SeafileRpcClient::exitSeadriveDaemon()
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -1220,8 +1192,7 @@ bool SeafileRpcClient::exitSeadriveDaemon()
 
 bool SeafileRpcClient::unCachePath(const QString& repo_id, const QString& path_in_repo)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -1245,8 +1216,7 @@ bool SeafileRpcClient::unCachePath(const QString& repo_id, const QString& path_i
 
 bool SeafileRpcClient::addDelConfirmation(const QString& confirmation_id, bool resync)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 
@@ -1268,8 +1238,7 @@ bool SeafileRpcClient::addDelConfirmation(const QString& confirmation_id, bool r
 
 bool SeafileRpcClient::deleteFileSyncError(const QString& repo_id, const QString& path_in_repo, int error_id)
 {
-    if (!connected_) {
-        qWarning("Call searpc from disconnected client");
+    if (!canCallRpc()) {
         return false;
     }
 

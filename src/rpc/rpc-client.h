@@ -159,11 +159,13 @@ private slots:
 private:
     Q_DISABLE_COPY(SeafileRpcClient)
 
+    bool canCallRpc();
     int setRateLimit(bool upload, int limit);
 
     _SearpcClient *seadrive_rpc_client_;
 
     bool connected_;
+    bool disconnect_warning_logged_ = false;
     QString domain_id_;
     bool first_;
 
