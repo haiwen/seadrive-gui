@@ -66,6 +66,7 @@ void SeafileRpcClient::connectDaemon()
         QString data_dir = QDir(seadriveInternalDir()).filePath(domain_id_);
         pipe_client = searpc_create_named_pipe_client(
             toCStr(QDir(data_dir).filePath(kSeadriveSockName)));
+        pipe_client->ignore_connect_err = TRUE;
 #else
         pipe_client = searpc_create_named_pipe_client(
             toCStr(QDir(gui->daemonManager()->currentDataDir()).filePath(kSeadriveSockName)));
@@ -131,6 +132,7 @@ bool SeafileRpcClient::tryConnectDaemon() {
     QString data_dir = QDir(seadriveInternalDir()).filePath(domain_id_);
     pipe_client = searpc_create_named_pipe_client(
         toCStr(QDir(data_dir).filePath(kSeadriveSockName)));
+    pipe_client->ignore_connect_err = TRUE;
 #else
     pipe_client = searpc_create_named_pipe_client(
         toCStr(QDir(gui->daemonManager()->currentDataDir()).filePath(kSeadriveSockName)));
