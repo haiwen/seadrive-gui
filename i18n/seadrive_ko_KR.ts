@@ -1207,6 +1207,14 @@
         <source>Are you sure to resync account from &quot;%1&quot;? After resyncing account, you can still find downloaded files at ~/Library/CloudStorage.</source>
         <translation>정말로 &quot;%1&quot;(에)서 계정을 다시 동기화할까요? 계정을 다시 동기화하더라도 ~/Library/CloudStorage에서 다운로드한 파일을 찾아볼 수 있습니다.</translation>
     </message>
+    <message>
+        <source>Are you sure you want to quit %1?</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <source>Quit</source>
+        <translation type="unfinished"/>
+    </message>
 </context>
 <context>
     <name>SearchDialog</name>
