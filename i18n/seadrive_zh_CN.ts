@@ -1207,6 +1207,14 @@
         <source>Are you sure to resync account from &quot;%1&quot;? After resyncing account, you can still find downloaded files at ~/Library/CloudStorage.</source>
         <translation>是否重新同步账号 %1 ？重新同步后，原先已下载的文件保留在 ~/Library/CloudStorage 目录。</translation>
     </message>
+    <message>
+        <source>Are you sure you want to quit %1?</source>
+        <translation>确定要退出 %1 吗？</translation>
+    </message>
+    <message>
+        <source>Quit</source>
+        <translation>退出</translation>
+    </message>
 </context>
 <context>
     <name>SearchDialog</name>
