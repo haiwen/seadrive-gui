@@ -1206,6 +1206,14 @@
         <source>Are you sure to resync account from &quot;%1&quot;? After resyncing account, you can still find downloaded files at ~/Library/CloudStorage.</source>
         <translation>Êtes-vous sûr de vouloir resyncroniser le compte de &quot;%1&quot;? Après avoir resyncronisé le compte, vous pouvez toujours trouver les fichiers téléchargés dans ~/Bibliothèque/CloudStorage.</translation>
     </message>
+    <message>
+        <source>Are you sure you want to quit %1?</source>
+        <translation type="unfinished"/>
+    </message>
+    <message>
+        <source>Quit</source>
+        <translation type="unfinished"/>
+    </message>
 </context>
 <context>
     <name>SearchDialog</name>
