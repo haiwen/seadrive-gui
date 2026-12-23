@@ -44,7 +44,7 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>SeaDrive needs access to your local network to connect to your Seafile server.</string>
+	<string>This will allow the app to discover, connect to and collect data from devices on your networks.</string>
 	<key>NSSupportsAutomaticGraphicsSwitching</key>
 	<true/>
     <key>SMPrivilegedExecutables</key>

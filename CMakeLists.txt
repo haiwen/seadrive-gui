@@ -546,12 +546,20 @@ install(FILES
 ####################
 
 
+IF(CMAKE_GENERATOR STREQUAL Xcode)
+  SET(MACOS_LOCALIZED_INFO_PLIST data/mac/zh-Hans.lproj/InfoPlist.strings)
+  SET_SOURCE_FILES_PROPERTIES(${MACOS_LOCALIZED_INFO_PLIST} PROPERTIES
+    MACOSX_PACKAGE_LOCATION Resources/zh-Hans.lproj
+  )
+ENDIF()
+
 ADD_EXECUTABLE(seadrive-gui ${GUI_TYPE}
   ${seadrive_gui_sources}
   ${moc_output}
   ${ui_output}
   ${resources_ouput}
   ${EXTRA_SOURCES}
+  ${MACOS_LOCALIZED_INFO_PLIST}
 )
 
 INSTALL(TARGETS seadrive-gui DESTINATION bin)
