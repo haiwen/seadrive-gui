@@ -1214,6 +1214,10 @@
         <source>Quit</source>
         <translation type="unfinished"/>
     </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"/>
+    </message>
 </context>
 <context>
     <name>SearchDialog</name>

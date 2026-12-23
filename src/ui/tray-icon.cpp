@@ -624,15 +624,24 @@ void SeafileTrayIcon::onActivated(QSystemTrayIcon::ActivationReason reason)
 
 void SeafileTrayIcon::quitSeafile()
 {
-    QMessageBox box(QMessageBox::Question, getBrand(), tr("Are you sure you want to quit %1?").arg(getBrand()), QMessageBox::Cancel);
+    QMessageBox box(QMessageBox::Question, getBrand(), tr("Are you sure you want to quit %1?").arg(getBrand()));
+    auto *cancel_button = box.addButton(tr("Cancel"), QMessageBox::RejectRole);
     auto *quit_button = box.addButton(tr("Quit"), QMessageBox::AcceptRole);
-    box.setDefaultButton(QMessageBox::Cancel);
+    box.setDefaultButton(cancel_button);
+    box.setEscapeButton(cancel_button);
 
     quit_action_->setEnabled(false);
+    box.show();
+    box.raise();
+    box.activateWindow();
     box.exec();
-    quit_action_->setEnabled(true);
 
     if (box.clickedButton() != quit_button) {
+        quit_action_->setEnabled(true);
+        return;
+    }
+
+    if (QCoreApplication::closingDown()) {
         return;
     }
 

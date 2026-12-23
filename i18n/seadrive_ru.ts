@@ -1210,10 +1210,14 @@
     </message>
     <message>
         <source>Are you sure you want to quit %1?</source>
-        <translation type="unfinished"/>
+        <translation>Вы уверены, что хотите выйти из %1?</translation>
     </message>
     <message>
         <source>Quit</source>
+        <translation>Выход</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
         <translation type="unfinished"/>
     </message>
 </context>
