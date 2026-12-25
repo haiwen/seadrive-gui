@@ -105,8 +105,8 @@ void handleCommandLineOption(const QApplication &app)
         QCommandLineOption(QStringList({"D", "delay"})),
         // seadrive-gui --dev won't launch seadrive daemon (you are
         // supposed to launch it yourself). This is for speeding up
-        // the development cycles because starting the seadrvie daemon
-        // and wait for it to be ready is very slow.
+        // the development cycles because starting the seadrive daemon
+        // and waiting for it to be ready is very slow.
         QCommandLineOption(QStringList({"E", "dev"})),
         QCommandLineOption(QStringList({"K", "stop"})),
 #ifdef Q_OS_WIN32
@@ -126,7 +126,7 @@ void handleCommandLineOption(const QApplication &app)
     }
     if (parser.isSet("K")) {
         // do_stop_app requires gui object be initialized. We save a
-        // flag here and exeute it later.
+        // flag here and execute it later.
         stop_app = true;
     }
 #ifdef Q_OS_WIN32
