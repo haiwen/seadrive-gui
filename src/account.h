@@ -147,13 +147,13 @@ public:
                (majorVersion << 20) + (minorVersion << 10) + (patchVersion);
     }
 
-    // require pro edtions and version at least at ...
+    // require pro editions and version at least at ...
     // excluding OSS Version
     bool isAtLeastProVersion(unsigned majorVersion, unsigned minorVersion, unsigned patchVersion) const {
         return isPro() && isAtLeastVersion(majorVersion, minorVersion, patchVersion);
     }
 
-    // require oss edtions and version at least at ...
+    // require oss editions and version at least at ...
     // excluding Pro Version
     bool isAtLeastOSSVersion(unsigned majorVersion, unsigned minorVersion, unsigned patchVersion) const {
         return !isPro() && isAtLeastVersion(majorVersion, minorVersion, patchVersion);

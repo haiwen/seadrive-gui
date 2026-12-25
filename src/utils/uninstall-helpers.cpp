@@ -63,7 +63,7 @@ const char *kPreconfigureKeepConfigWhenUninstall = "PreconfigureKeepConfigWhenUn
 int posix_rmdir(const QString &root)
 {
     if (!QFileInfo(root).exists()) {
-        qWarning("dir %s doesn't exists", toCStr(root));
+        qWarning("dir %s doesn't exist", toCStr(root));
         return -1;
     }
 
@@ -126,14 +126,14 @@ int delete_dir_recursively(const QString& path_in)
 {
     qWarning ("removing folder %s\n", toCStr(path_in));
     if (path_in.length() <= 3) {
-        // avoid errornous delete drives like C:/ D:/ E:/
+        // avoid erroneously deleting drives like C:/ D:/ E:/
         return -1;
     }
 
     QDir dir (path_in);
     bool ok = dir.removeRecursively();
     if (!ok) {
-        qWarning("failed to removeRecursively remove directory %s",toCStr(path_in));
+        qWarning("failed to recursively remove directory %s",toCStr(path_in));
         return -1 ;
     }
     return 0;
